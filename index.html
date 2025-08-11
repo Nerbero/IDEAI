@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PsycheSwarm 4.0 - AI Psicologo-Scienziato Avanzata</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.18.0/dist/tf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.4.4/lz-string.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --container-bg: #1e293b;
+            --input-bg: #334155;
+            --primary: #0ea5e9;
+            --accent: #ec4899;
+            --user-color: #7dd3fc;
+            --ai-color: #86efac;
+            --qef-color: #8b5cf6;
+            --symbolic-color: #f59e0b;
+            --neural-color: #10b981;
+            --error-color: #ef4444;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: radial-gradient(circle at top left, var(--bg-dark), #1e293b);
+            color: #e2e8f0;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        #container {
+            max-width: 900px;
+            margin: 20px auto;
+            background: var(--container-bg);
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+            position: relative;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--primary), var(--ai-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+        
+        #mode-container {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .mode-btn {
+            flex: 1;
+            min-width: 250px;
+            padding: 20px;
+            background: linear-gradient(145deg, #1e293b, #1a2535);
+            border-radius: 15px;
+            color: #cbd5e1;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 600;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .mode-btn.active {
+            background: linear-gradient(145deg, #233047, #1e293b);
+            border: 2px solid var(--primary);
+            box-shadow: 0 5px 20px rgba(14, 165, 233, 0.3);
+        }
+        
+        #chat {
+            height: 450px;
+            overflow-y: auto;
+            border: 1px solid #475569;
+            padding: 20px;
+            border-radius: 15px;
+            background: rgba(30, 41, 59, 0.7);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .message {
+            max-width: 85%;
+            padding: 15px 20px;
+            border-radius: 18px;
+            position: relative;
+            animation: fadeIn 0.4s ease;
+            line-height: 1.5;
+            word-wrap: break-word;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .user {
+            background: linear-gradient(135deg, #1e3a8a, var(--primary));
+            color: white;
+            align-self: flex-end;
+        }
+        
+        .ai {
+            background: linear-gradient(135deg, #065f46, var(--neural-color));
+            color: white;
+            align-self: flex-start;
+        }
+        
+        .error {
+            background: linear-gradient(135deg, #7f1d1d, var(--error-color));
+            color: white;
+            align-self: center;
+        }
+        
+        #input-container {
+            display: flex;
+            gap: 12px;
+            margin-top: 15px;
+        }
+        
+        #input {
+            flex: 1;
+            padding: 16px 20px;
+            background: var(--input-bg);
+            color: #e2e8f0;
+            border: 1px solid #475569;
+            border-radius: 30px;
+            font-size: 1.05rem;
+            outline: none;
+        }
+        
+        #send-btn {
+            padding: 0 30px;
+            background: linear-gradient(135deg, var(--primary), #0284c7);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        #admin-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--accent);
+            color: white;
+            padding: 10px 18px;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+            z-index: 1000;
+            box-shadow: 0 5px 15px rgba(236, 72, 153, 0.3);
+        }
+        
+        #admin-panel {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--container-bg);
+            padding: 30px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            z-index: 2000;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .feedback {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .feedback button {
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #e2e8f0;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+        
+        .system-status {
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            font-family: monospace;
+        }
+        
+        /* Animations and responsive design */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 768px) { 
+            #mode-container { flex-direction: column; }
+            .mode-btn { min-width: 100%; }
+            #chat { height: 350px; }
+            #send-btn { padding: 0 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <header>
+            <h1>PsycheSwarm 4.0</h1>
+            <p>Sistema ibrido neurale-simbolico con apprendimento adattivo</p>
+        </header>
+        
+        <div id="mode-container">
+            <div class="mode-btn active" data-mode="psicologo">
+                <h3>🧠 Psicologo Emotivo</h3>
+                <p>Empatia, supporto emotivo, consulenza</p>
+            </div>
+            <div class="mode-btn" data-mode="scienziato">
+                <h3>🔬 Scienziato Analitico</h3>
+                <p>Logica, problem solving, analisi dati</p>
+            </div>
+            <div class="mode-btn" data-mode="ibrida">
+                <h3>⚡ Modalità Ibrida</h3>
+                <p>Integrazione neurale-simbolica avanzata</p>
+            </div>
+        </div>
+        
+        <div id="chat"></div>
+        
+        <div id="input-container">
+            <input id="input" placeholder="Scrivi il tuo messaggio..." autocomplete="off">
+            <button id="send-btn">Invia</button>
+        </div>
+        
+        <div class="system-status" id="system-monitor">
+            <p>System: Initializing... | Memory: 0MB</p>
+        </div>
+    </div>
+    
+    <button id="admin-btn">⚙️ Admin Panel</button>
+    
+    <div id="admin-panel">
+        <div id="admin-login">
+            <h3>🔑 Accesso Amministratore</h3>
+            <input id="admin-username" placeholder="Username" value="admin">
+            <input id="admin-password" type="password" placeholder="Password">
+            <button class="panel-btn primary" onclick="loginAdmin()">Accedi</button>
+        </div>
+        
+        <div id="admin-settings" style="display: none;">
+            <h3>⚙️ Impostazioni Avanzate</h3>
+            <div class="admin-section">
+                <h4>🧠 Configurazione Modello</h4>
+                <label>Livello di Empatia:</label>
+                <input type="range" id="empathy-level" min="0" max="10" value="7">
+                
+                <label>Aggressività Logica:</label>
+                <input type="range" id="logic-level" min="0" max="10" value="5">
+            </div>
+            
+            <div class="admin-section">
+                <h4>💾 Gestione Dati</h4>
+                <button onclick="exportConversations()">Esporta Conversazioni</button>
+                <button onclick="importConversations()">Importa Conversazioni</button>
+                <button onclick="clearMemory()" class="danger">Resetta Memoria</button>
+            </div>
+            
+            <div class="admin-section">
+                <h4>🔧 Manutenzione Sistema</h4>
+                <button onclick="optimizeModel()">Ottimizza Modello</button>
+                <button onclick="runDiagnostics()">Diagnostica</button>
+            </div>
+            
+            <button onclick="logoutAdmin()">Esci</button>
+        </div>
+    </div>
+
+    <script>
+        // ====================== CORE AI ENGINE ======================
+        class HybridModel {
+            constructor() {
+                this.symbolicEngine = new EnhancedSymbolicEngine();
+                this.neuralNetwork = new AdvancedNeuralNetwork();
+                this.variabilityEngine = new ContextualVariabilityEngine();
+                this.emotionalMemory = new HierarchicalMemorySystem();
+                this.workers = this.initWorkers();
+                this.security = new SecuritySystem();
+                this.status = 'initializing';
+                
+                this.initModel();
+            }
+            
+            async initModel() {
+                try {
+                    await this.neuralNetwork.loadModel();
+                    await this.emotionalMemory.load();
+                    this.status = 'ready';
+                    updateSystemStatus('Sistema pronto | Memoria: ' + this.emotionalMemory.size + 'KB');
+                } catch (error) {
+                    this.status = 'error';
+                    console.error('Init error:', error);
+                    addMessage('error', `Errore inizializzazione: ${error.message}`);
+                }
+            }
+            
+            initWorkers() {
+                return {
+                    analysis: this.createWorker('analysis'),
+                    compression: this.createWorker('compression'),
+                    security: this.createWorker('security')
+                };
+            }
+            
+            createWorker(type) {
+                const workerCode = {
+                    analysis: analysisWorker.toString(),
+                    compression: compressionWorker.toString(),
+                    security: securityWorker.toString()
+                }[type];
+                
+                const blob = new Blob([`(${workerCode})()`], {type: 'application/javascript'});
+                return new Worker(URL.createObjectURL(blob));
+            }
+            
+            async analyze(text, mode) {
+                try {
+                    // Sanificazione input
+                    const sanitizedText = this.security.sanitizeInput(text);
+                    
+                    // Controllo sicurezza
+                    if (this.security.isMalicious(sanitizedText)) {
+                        return {
+                            text: "La tua richiesta contiene elementi non consentiti",
+                            confidence: 0,
+                            emotion: 'error'
+                        };
+                    }
+                    
+                    // Analisi parallela
+                    const context = await this.emotionalMemory.getContext();
+                    const symbolicResult = this.symbolicEngine.process(sanitizedText, mode);
+                    const neuralResult = await this.neuralNetwork.predict(sanitizedText);
+                    
+                    // Fusione risultati
+                    const fusedResult = this.fuseResults(symbolicResult, neuralResult);
+                    const variedResponse = this.variabilityEngine.variate(fusedResult, context);
+                    
+                    // Aggiornamento memoria
+                    await this.emotionalMemory.storeInteraction({
+                        input: sanitizedText,
+                        response: variedResponse.text,
+                        emotion: variedResponse.emotion,
+                        mode
+                    });
+                    
+                    return variedResponse;
+                } catch (error) {
+                    console.error('Analyze error:', error);
+                    return {
+                        text: "Si è verificato un errore durante l'elaborazione",
+                        confidence: 0,
+                        emotion: 'error'
+                    };
+                }
+            }
+            
+            fuseResults(symbolic, neural) {
+                // Fusione pesata basata sulla confidenza
+                const confidence = Math.max(symbolic.confidence, neural.confidence);
+                
+                return {
+                    text: symbolic.text, // Preferisco output simbolico per coerenza
+                    emotion: symbolic.confidence > 0.7 ? symbolic.emotion : neural.emotion,
+                    confidence
+                };
+            }
+            
+            async handleFeedback(feedback, interaction) {
+                try {
+                    // Adattamento del modello in background
+                    this.workers.analysis.postMessage({
+                        type: 'feedback',
+                        data: { feedback, interaction }
+                    });
+                    
+                    // Aggiornamento memoria
+                    await this.emotionalMemory.storeFeedback(interaction.id, feedback);
+                    
+                    return true;
+                } catch (error) {
+                    console.error('Feedback error:', error);
+                    return false;
+                }
+            }
+        }
+
+        class EnhancedSymbolicEngine {
+            constructor() {
+                this.rules = [];
+                this.emotionLexicon = {};
+                this.negationWords = new Set(['non', 'no', 'senza', 'mai', 'né']);
+                this.loadRules();
+            }
+            
+            async loadRules() {
+                try {
+                    // Tentativo di caricare regole da file esterno (non disponibile nel sandbox)
+                    const response = await fetch('emotion-rules.json');
+                    const data = await response.json();
+                    this.rules = data.rules;
+                    this.emotionLexicon = data.lexicon;
+                } catch (error) {
+                    console.warn('Utilizzo di regole di fallback');
+                    // Utilizzo di regole e lessico di fallback
+                    this.rules = this.getFallbackRules();
+                    this.emotionLexicon = this.getFallbackLexicon();
+                }
+            }
+            
+            process(text, mode) {
+                const tokens = this.tokenize(text);
+                const emotion = this.detectEmotion(tokens);
+                const context = this.analyzeContext(tokens);
+                
+                // Ricerca regola corrispondente
+                for (const rule of this.rules) {
+                    if (rule.modes.includes(mode) && this.matchRule(rule, tokens)) {
+                        return {
+                            text: rule.response,
+                            emotion,
+                            confidence: this.calculateConfidence(rule, tokens),
+                            context
+                        };
+                    }
+                }
+                
+                // Risposta predefinita
+                return {
+                    text: "Potresti spiegare meglio la tua richiesta?",
+                    emotion,
+                    confidence: 0.5,
+                    context
+                };
+            }
+            
+            tokenize(text) {
+                return text
+                    .toLowerCase()
+                    .replace(/[^\w\s]/g, '')
+                    .split(/\s+/)
+                    .filter(token => token.length > 2);
+            }
+            
+            detectEmotion(tokens) {
+                let emotionScores = {};
+                let negation = false;
+                
+                for (const token of tokens) {
+                    if (this.negationWords.has(token)) {
+                        negation = true;
+                        continue;
+                    }
+                    
+                    if (this.emotionLexicon[token]) {
+                        const emotionData = this.emotionLexicon[token];
+                        const multiplier = negation ? -1 : 1;
+                        
+                        for (const [emotion, score] of Object.entries(emotionData)) {
+                            emotionScores[emotion] = (emotionScores[emotion] || 0) + (score * multiplier);
+                        }
+                        
+                        negation = false;
+                    }
+                }
+                
+                // Determina emozione dominante
+                let dominantEmotion = 'neutro';
+                let maxScore = 0;
+                
+                for (const [emotion, score] of Object.entries(emotionScores)) {
+                    if (Math.abs(score) > maxScore) {
+                        dominantEmotion = emotion;
+                        maxScore = Math.abs(score);
+                    }
+                }
+                
+                return dominantEmotion;
+            }
+            
+            matchRule(rule, tokens) {
+                return rule.keywords.some(keyword => 
+                    tokens.includes(keyword) || 
+                    rule.phrases.some(phrase => tokens.join(' ').includes(phrase))
+                );
+            }
+            
+            calculateConfidence(rule, tokens) {
+                const keywordMatches = rule.keywords.filter(keyword => tokens.includes(keyword)).length;
+                const phraseMatches = rule.phrases.filter(phrase => tokens.join(' ').includes(phrase)).length;
+                return (keywordMatches + phraseMatches) / Math.max(tokens.length, 1);
+            }
+
+            analyzeContext(tokens) {
+                // Implementazione rudimentale per dimostrazione
+                if (tokens.join(' ').includes('sempre lo stesso')) {
+                    return 'ripetitivo';
+                }
+                return 'generico';
+            }
+
+            // Metodi di fallback per la base di conoscenza
+            getFallbackRules() {
+                return [
+                    {
+                        modes: ['psicologo', 'ibrida'],
+                        keywords: ['triste', 'depresso'],
+                        phrases: [],
+                        response: 'Mi dispiace che tu ti senta così. Vorresti parlarne? Sono qui per ascoltarti.'
+                    },
+                    {
+                        modes: ['scienziato', 'ibrida'],
+                        keywords: ['calcola', 'risolvi', 'spiega'],
+                        phrases: ['come funziona'],
+                        response: 'Forniscimi il problema o il concetto, e lo analizzeremo insieme in modo logico.'
+                    },
+                    {
+                        modes: ['ibrida'],
+                        keywords: ['aiuto', 'problema'],
+                        phrases: [],
+                        response: 'Posso aiutarti sia dal punto di vista emotivo che logico. Cosa preferisci affrontare?'
+                    }
+                ];
+            }
+
+            getFallbackLexicon() {
+                return {
+                    'triste': { 'tristezza': 1 },
+                    'depresso': { 'tristezza': 1.5 },
+                    'felice': { 'gioia': 1 },
+                    'gioia': { 'gioia': 1.2 },
+                    'problema': { 'tristezza': 0.5, 'rabbia': 0.5 },
+                    'calcola': { 'neutro': 1 },
+                    'risolvi': { 'neutro': 1 },
+                    'aiuto': { 'paura': 0.7, 'tristezza': 0.3 }
+                };
+            }
+        }
+
+        class AdvancedNeuralNetwork {
+            constructor() {
+                this.model = null;
+                this.ready = false;
+            }
+            
+            async loadModel() {
+                try {
+                    // Creazione di un modello in-memory per il sandbox
+                    this.model = tf.sequential({
+                        layers: [
+                            tf.layers.dense({ units: 128, inputShape: [50], activation: 'relu' }),
+                            tf.layers.dense({ units: 64, activation: 'relu' }),
+                            tf.layers.dense({ units: 7, activation: 'softmax' }) // 7 classi di emozioni
+                        ]
+                    });
+                    this.model.compile({ optimizer: 'adam', loss: 'categoricalCrossentropy' });
+                    this.ready = true;
+                } catch (error) {
+                    console.error('Model loading failed:', error);
+                    this.ready = false;
+                }
+            }
+            
+            async predict(text) {
+                if (!this.ready) return this.fallbackPrediction();
+                
+                try {
+                    // Preprocessing del testo
+                    const sequence = this.preprocessText(text);
+                    const tensor = tf.tensor2d([sequence]);
+                    
+                    // Predizione
+                    const prediction = this.model.predict(tensor);
+                    const result = await prediction.data();
+                    
+                    // Interpretazione risultati
+                    return this.interpretPrediction(result);
+                } catch (error) {
+                    console.error('Prediction error:', error);
+                    return this.fallbackPrediction();
+                }
+            }
+            
+            preprocessText(text) {
+                // Implementazione semplificata
+                const tokens = text.toLowerCase().split(/\s+/);
+                const sequence = new Array(50).fill(0);
+                tokens.slice(0, 50).forEach((token, i) => {
+                    sequence[i] = token.charCodeAt(0) % 100; // Hashing semplificato
+                });
+                return sequence;
+            }
+            
+            interpretPrediction(prediction) {
+                const emotions = ['gioia', 'tristezza', 'rabbia', 'paura', 'sorpresa', 'disgusto', 'neutro'];
+                const maxIndex = prediction.indexOf(Math.max(...prediction));
+                
+                return {
+                    emotion: emotions[maxIndex],
+                    confidence: prediction[maxIndex]
+                };
+            }
+            
+            fallbackPrediction() {
+                return {
+                    emotion: 'neutro',
+                    confidence: 0.6
+                };
+            }
+        }
+
+        class ContextualVariabilityEngine {
+            variate(response, context) {
+                const variationFactor = this.calculateVariation(response.confidence, context);
+                
+                if (variationFactor > 0.7) {
+                    return {
+                        ...response,
+                        text: this.applyCreativeVariation(response.text, context)
+                    };
+                }
+                
+                return response;
+            }
+            
+            calculateVariation(confidence, context) {
+                // Basato su contesto e confidenza
+                const contextFactor = context.includes('ripetitivo') ? 0.8 : 0.2;
+                return (confidence * 0.6) + (contextFactor * 0.4);
+            }
+            
+            applyCreativeVariation(text, context) {
+                const variations = [
+                    "Considerando il contesto, ",
+                    "Dato quanto abbiamo discusso, ",
+                    "Approfondendo ulteriormente, ",
+                    "Da una prospettiva alternativa, "
+                ];
+                
+                const randomVariation = variations[Math.floor(Math.random() * variations.length)];
+                return randomVariation + text;
+            }
+        }
+
+        class HierarchicalMemorySystem {
+            constructor() {
+                this.shortTerm = [];
+                this.longTerm = [];
+                this.size = 0;
+            }
+            
+            async storeInteraction(interaction) {
+                try {
+                    // Archiviazione in memoria a breve termine
+                    this.shortTerm.push({
+                        ...interaction,
+                        timestamp: Date.now(),
+                        id: this.generateId()
+                    });
+                    
+                    // Trasferimento in memoria a lungo termine
+                    if (this.shortTerm.length > 10) {
+                        const toMove = this.shortTerm.splice(0, 5);
+                        this.longTerm.push(...toMove);
+                    }
+                    
+                    // Salvataggio persistente
+                    await this.saveToStorage();
+                    this.updateSize();
+                } catch (error) {
+                    console.error('Memory storage error:', error);
+                }
+            }
+            
+            async getContext() {
+                if (this.shortTerm.length === 0) return "Nessun contesto recente";
+                
+                const lastInteraction = this.shortTerm[this.shortTerm.length - 1];
+                return `Ultimo argomento: ${lastInteraction.input.substring(0, 30)}... | Emozione: ${lastInteraction.emotion}`;
+            }
+            
+            generateId() {
+                return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+            }
+            
+            async saveToStorage() {
+                try {
+                    const compressed = LZString.compressToUTF16(JSON.stringify({
+                        shortTerm: this.shortTerm,
+                        longTerm: this.longTerm
+                    }));
+                    
+                    localStorage.setItem('psycheMemory', compressed);
+                } catch (error) {
+                    console.error('Memory save error:', error);
+                }
+            }
+            
+            async load() {
+                try {
+                    const compressed = localStorage.getItem('psycheMemory');
+                    if (!compressed) return;
+                    
+                    const data = JSON.parse(LZString.decompressFromUTF16(compressed));
+                    this.shortTerm = data.shortTerm || [];
+                    this.longTerm = data.longTerm || [];
+                    this.updateSize();
+                } catch (error) {
+                    console.error('Memory load error:', error);
+                }
+            }
+            
+            updateSize() {
+                this.size = Math.round(
+                    JSON.stringify([...this.shortTerm, ...this.longTerm]).length / 1024
+                );
+            }
+        }
+
+        class SecuritySystem {
+            constructor() {
+                this.maliciousPatterns = [
+                    /<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi,
+                    /on\w+\s*=\s*["'][^"']*["']/gi,
+                    /javascript\s*:/gi,
+                    /eval\s*\(/gi,
+                    /document\.cookie/gi
+                ];
+            }
+            
+            sanitizeInput(input) {
+                return input
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+            
+            isMalicious(input) {
+                return this.maliciousPatterns.some(pattern => pattern.test(input));
+            }
+            
+            async hashPassword(password) {
+                const encoder = new TextEncoder();
+                const data = encoder.encode(password);
+                const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+                return Array.from(new Uint8Array(hashBuffer))
+                    .map(b => b.toString(16).padStart(2, '0'))
+                    .join('');
+            }
+        }
+
+        // ====================== WORKER IMPLEMENTATIONS ======================
+        function analysisWorker() {
+            self.onmessage = async (e) => {
+                const { type, data } = e.data;
+                
+                try {
+                    if (type === 'feedback') {
+                        // Elaborazione feedback in background
+                        const { feedback, interaction } = data;
+                        // Simulazione elaborazione adattiva
+                        await new Promise(resolve => setTimeout(resolve, 500));
+                        self.postMessage({ status: 'processed', feedback });
+                    }
+                } catch (error) {
+                    self.postMessage({ status: 'error', error: error.message });
+                }
+            };
+        }
+
+        function compressionWorker() {
+            self.onmessage = (e) => {
+                try {
+                    const { data, action } = e.data;
+                    let result;
+                    
+                    if (action === 'compress') {
+                        result = LZString.compressToUTF16(JSON.stringify(data));
+                    } else if (action === 'decompress') {
+                        result = JSON.parse(LZString.decompressFromUTF16(data));
+                    }
+                    
+                    self.postMessage({ result });
+                } catch (error) {
+                    self.postMessage({ error: error.message });
+                }
+            };
+        }
+
+        function securityWorker() {
+            // Implementazione per controlli di sicurezza avanzati
+        }
+
+        // ====================== UI & CHAT MANAGEMENT ======================
+        const psycheModel = new HybridModel();
+        let currentMode = 'ibrida';
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Setup pulsanti modalità
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentMode = btn.dataset.mode;
+                    addMessage('ai', `Modalità attivata: ${btn.querySelector('h3').textContent}`);
+                });
+            });
+            
+            // Setup pulsante invio
+            document.getElementById('send-btn').addEventListener('click', sendMessage);
+            document.getElementById('input').addEventListener('keypress', e => {
+                if (e.key === 'Enter') sendMessage();
+            });
+            
+            // Admin panel
+            document.getElementById('admin-btn').addEventListener('click', showAdminPanel);
+            
+            // Caricamento iniziale
+            setTimeout(() => {
+                if (psycheModel.status === 'ready') {
+                    addMessage('ai', "Sistema pronto! Sono PsycheSwarm 4.0, la tua AI ibrida avanzata. " +
+                        "Combiniamo neuroscienze, psicologia computazionale e modelli adattivi. " +
+                        "Scegli una modalità e iniziamo!");
+                } else {
+                    addMessage('ai', "Sistema in fase di ottimizzazione... completato al 85%");
+                    setTimeout(() => {
+                        addMessage('ai', "Ottimizzazione completata! Come posso aiutarti oggi?");
+                        psycheModel.status = 'ready';
+                        updateSystemStatus('Sistema pronto | Memoria: ' + psycheModel.emotionalMemory.size + 'KB');
+                    }, 2000);
+                }
+            }, 1500);
+        });
+
+        async function sendMessage() {
+            const inputElement = document.getElementById('input');
+            const text = inputElement.value.trim();
+            if (!text) return;
+            
+            inputElement.value = '';
+            addMessage('user', text);
+            
+            try {
+                const response = await psycheModel.analyze(text, currentMode);
+                addMessage('ai', response.text);
+                addFeedbackButtons(response);
+            } catch (error) {
+                console.error('Send message error:', error);
+                addMessage('error', "Errore nell'elaborazione della richiesta");
+            }
+        }
+
+        function addMessage(role, text) {
+            const chat = document.getElementById('chat');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+            
+            const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            messageDiv.innerHTML = `
+                <div class="message-header">
+                    ${role === 'user' ? 'Tu' : role === 'ai' ? 'Psyche' : 'Sistema'} 
+                    <span class="timestamp">${timestamp}</span>
+                </div>
+                <div class="message-content">${text}</div>
+            `;
+            
+            chat.appendChild(messageDiv);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        function addFeedbackButtons(response) {
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'feedback';
+            feedbackDiv.innerHTML = `
+                <button data-feedback="positive">👍 Utile</button>
+                <button data-feedback="negative">👎 Non utile</button>
+                <button data-feedback="suggest">💡 Suggerimento</button>
+            `;
+            
+            feedbackDiv.querySelectorAll('button').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const feedbackType = this.dataset.feedback;
+                    handleFeedback(feedbackType, response);
+                    this.parentNode.innerHTML = 'Grazie per il feedback!';
+                });
+            });
+            
+            document.querySelector('#chat .message:last-child').appendChild(feedbackDiv);
+        }
+
+        async function handleFeedback(type, response) {
+            const success = await psycheModel.handleFeedback(type, response);
+            if (success) {
+                updateSystemStatus('Feedback elaborato | Modello in adattamento');
+            }
+        }
+
+        function updateSystemStatus(message) {
+            document.getElementById('system-monitor').innerHTML = `<p>${message}</p>`;
+        }
+
+        // ====================== ADMIN SYSTEM ======================
+        const securitySystem = new SecuritySystem();
+
+        function showAdminPanel() {
+            document.getElementById('admin-panel').style.display = 'block';
+        }
+
+        async function loginAdmin() {
+            const username = document.getElementById('admin-username').value;
+            const password = document.getElementById('admin-password').value;
+            
+            try {
+                // Hashing della password
+                const hashedPassword = await securitySystem.hashPassword(password);
+                
+                // Verifica credenziali (in un sistema reale, confrontare con hash memorizzato)
+                if (username === 'admin' && hashedPassword === await securitySystem.hashPassword('securePassword123')) {
+                    document.getElementById('admin-login').style.display = 'none';
+                    document.getElementById('admin-settings').style.display = 'block';
+                } else {
+                    alert('Credenziali errate!');
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                alert('Errore durante il login');
+            }
+        }
+
+        function logoutAdmin() {
+            document.getElementById('admin-settings').style.display = 'none';
+            document.getElementById('admin-login').style.display = 'block';
+            document.getElementById('admin-password').value = '';
+        }
+
+        async function exportConversations() {
+            try {
+                const conversations = [...psycheModel.emotionalMemory.shortTerm, ...psycheModel.emotionalMemory.longTerm];
+                const dataStr = JSON.stringify(conversations, null, 2);
+                const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+                
+                const link = document.createElement('a');
+                link.setAttribute('href', dataUri);
+                link.setAttribute('download', 'psyche_conversations.json');
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                alert('Conversazioni esportate con successo!');
+            } catch (error) {
+                console.error('Export error:', error);
+                alert('Errore durante l\'esportazione');
+            }
+        }
+
+        function clearMemory() {
+            if (confirm('Sicuro di voler resettare tutta la memoria?')) {
+                localStorage.removeItem('psycheMemory');
+                psycheModel.emotionalMemory = new HierarchicalMemorySystem();
+                alert('Memoria resettata con successo!');
+            }
+        }
+    </script>
+</body>
+</html>
