@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PsycheSwarm 4.0 - AI Psicologo-Scienziato Avanzata</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.18.0/dist/tf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.4.4/lz-string.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --container-bg: #1e293b;
+            --input-bg: #334155;
+            --primary: #0ea5e9;
+            --accent: #ec4899;
+            --user-color: #7dd3fc;
+            --ai-color: #86efac;
+            --qef-color: #8b5cf6;
+            --symbolic-color: #f59e0b;
+            --neural-color: #10b981;
+            --error-color: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: radial-gradient(circle at top left, var(--bg-dark), #1e293b);
+            color: #e2e8f0;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        #container {
+            max-width: 900px;
+            margin: 20px auto;
+            background: var(--container-bg);
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+            position: relative;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--primary), var(--ai-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        #mode-container {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .mode-btn {
+            flex: 1;
+            min-width: 250px;
+            padding: 20px;
+            background: linear-gradient(145deg, #1e293b, #1a2535);
+            border-radius: 15px;
+            color: #cbd5e1;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 600;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(145deg, #233047, #1e293b);
+            border: 2px solid var(--primary);
+            box-shadow: 0 5px 20px rgba(14, 165, 233, 0.3);
+        }
+
+        #chat {
+            height: 450px;
+            overflow-y: auto;
+            border: 1px solid #475569;
+            padding: 20px;
+            border-radius: 15px;
+            background: rgba(30, 41, 59, 0.7);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 15px 20px;
+            border-radius: 18px;
+            position: relative;
+            animation: fadeIn 0.4s ease;
+            line-height: 1.5;
+            word-wrap: break-word;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .user {
+            background: linear-gradient(135deg, #1e3a8a, var(--primary));
+            color: white;
+            align-self: flex-end;
+        }
+
+        .ai {
+            background: linear-gradient(135deg, #065f46, var(--neural-color));
+            color: white;
+            align-self: flex-start;
+        }
+
+        .error {
+            background: linear-gradient(135deg, #7f1d1d, var(--error-color));
+            color: white;
+            align-self: center;
+        }
+
+        #input-container {
+            display: flex;
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        #input {
+            flex: 1;
+            padding: 16px 20px;
+            background: var(--input-bg);
+            color: #e2e8f0;
+            border: 1px solid #475569;
+            border-radius: 30px;
+            font-size: 1.05rem;
+            outline: none;
+        }
+
+        #send-btn {
+            padding: 0 30px;
+            background: linear-gradient(135deg, var(--primary), #0284c7);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        #admin-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--accent);
+            color: white;
+            padding: 10px 18px;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+            z-index: 1000;
+            box-shadow: 0 5px 15px rgba(236, 72, 153, 0.3);
+        }
+
+        #admin-panel {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--container-bg);
+            padding: 30px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            z-index: 2000;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .feedback {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .feedback button {
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #e2e8f0;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+
+        .system-status {
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            font-family: monospace;
+        }
+
+        /* Animations and responsive design */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 768px) {
+            #mode-container { flex-direction: column; }
+            .mode-btn { min-width: 100%; }
+            #chat { height: 350px; }
+            #send-btn { padding: 0 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <header>
+            <h1>PsycheSwarm 4.0</h1>
+            <p>Sistema ibrido neurale-simbolico con apprendimento adattivo</p>
+        </header>
+
+        <div id="mode-container">
+            <div class="mode-btn active" data-mode="psicologo">
+                <h3>🧠 Psicologo Emotivo</h3>
+                <p>Empatia, supporto emotivo, consulenza</p>
+            </div>
+            <div class="mode-btn" data-mode="scienziato">
+                <h3>🔬 Scienziato Analitico</h3>
+                <p>Logica, problem solving, analisi dati</p>
+            </div>
+            <div class="mode-btn" data-mode="ibrida">
+                <h3>⚡ Modalità Ibrida</h3>
+                <p>Integrazione neurale-simbolica avanzata</p>
+            </div>
+        </div>
+
+        <div id="chat"></div>
+
+        <div id="input-container">
+            <input id="input" placeholder="Scrivi il tuo messaggio..." autocomplete="off">
+            <button id="send-btn">Invia</button>
+        </div>
+
+        <div class="system-status" id="system-monitor">
+            <p>System: Initializing... | Memory: 0MB</p>
+        </div>
+    </div>
+
+    <button id="admin-btn">⚙️ Admin Panel</button>
+
+    <div id="admin-panel">
+        <div id="admin-login">
+            <h3>🔑 Accesso Amministratore</h3>
+            <input id="admin-username" placeholder="Username" value="admin">
+            <input id="admin-password" type="password" placeholder="Password">
+            <button id="login-btn" class="panel-btn primary">Accedi</button>
+        </div>
+
+        <div id="admin-settings" style="display: none;">
+            <h3>⚙️ Impostazioni Avanzate</h3>
+            <div class="admin-section">
+                <h4>🧠 Configurazione Modello</h4>
+                <label>Livello di Empatia:</label>
+                <input type="range" id="empathy-level" min="0" max="10" value="7">
+
+                <label>Aggressività Logica:</label>
+                <input type="range" id="logic-level" min="0" max="10" value="5">
+            </div>
+
+            <div class="admin-section">
+                <h4>💾 Gestione Dati</h4>
+                <button id="export-btn">Esporta Conversazioni</button>
+                <button id="import-btn">Importa Conversazioni</button>
+                <button id="clear-memory-btn" class="danger">Resetta Memoria</button>
+            </div>
+
+            <div class="admin-section">
+                <h4>🔧 Manutenzione Sistema</h4>
+                <button id="optimize-model-btn">Ottimizza Modello</button>
+                <button id="run-diagnostics-btn">Diagnostica</button>
+            </div>
+
+            <button id="logout-btn">Esci</button>
+        </div>
+    </div>
+
+    <script src="lib/adaptiveLoader.js"></script>
+    <script src="lib/modelLoader.js"></script>
+    <script src="main.js" defer></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js').then(registration => {
+                    console.log('Service Worker registered with scope:', registration.scope);
+                }).catch(error => {
+                    console.error('Service Worker registration failed:', error);
+                });
+            });
+        }
+    </script>
+</body>
+</html>

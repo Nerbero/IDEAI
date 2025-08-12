@@ -1,0 +1,70 @@
+{
+  "rules": [
+    {
+      "modes": [
+        "psicologo",
+        "ibrida"
+      ],
+      "keywords": [
+        "triste",
+        "depresso"
+      ],
+      "phrases": [],
+      "response": "Mi dispiace che tu ti senta così. Vorresti parlarne? Sono qui per ascoltarti."
+    },
+    {
+      "modes": [
+        "scienziato",
+        "ibrida"
+      ],
+      "keywords": [
+        "calcola",
+        "risolvi",
+        "spiega"
+      ],
+      "phrases": [
+        "come funziona"
+      ],
+      "response": "Forniscimi il problema o il concetto, e lo analizzeremo insieme in modo logico."
+    },
+    {
+      "modes": [
+        "ibrida"
+      ],
+      "keywords": [
+        "aiuto",
+        "problema"
+      ],
+      "phrases": [],
+      "response": "Posso aiutarti sia dal punto di vista emotivo che logico. Cosa preferisci affrontare?"
+    }
+  ],
+  "lexicon": {
+    "triste": {
+      "tristezza": 1
+    },
+    "depresso": {
+      "tristezza": 1.5
+    },
+    "felice": {
+      "gioia": 1
+    },
+    "gioia": {
+      "gioia": 1.2
+    },
+    "problema": {
+      "tristezza": 0.5,
+      "rabbia": 0.5
+    },
+    "calcola": {
+      "neutro": 1
+    },
+    "risolvi": {
+      "neutro": 1
+    },
+    "aiuto": {
+      "paura": 0.7,
+      "tristezza": 0.3
+    }
+  }
+}
